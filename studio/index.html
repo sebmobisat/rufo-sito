@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src https://mgjivmnijhwqzfyadfde.supabase.co; media-src https://mgjivmnijhwqzfyadfde.supabase.co blob:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>Studio di Rufo</title>
+<style>
+:root{--carta:#FEF7E6;--inchiostro:#5A1E0C;--tenue:#8A5140;--rosso:#FF8A2B;--avviso:#FFE3A3;--alzavola:#BFE3DD;--vuoto:#F1E2C4;--oro:#FFC83D}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+body{margin:0;background:var(--carta);color:var(--inchiostro);font:17px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+main{max-width:1180px;margin:0 auto;padding:18px max(18px,env(safe-area-inset-right)) calc(40px + env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left))}
+h1{font-size:30px;line-height:1.2;margin:0;font-weight:800}
+h2{font-size:21px;margin:0;line-height:1.25}
+p{margin:4px 0}
+.tenue{color:var(--tenue);font-size:15px}
+.cima{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+button,a.b{font:inherit;font-weight:700;color:inherit;background:none;border:2px solid var(--inchiostro);border-radius:22px;min-height:44px;padding:8px 16px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center;text-align:center}
+button:disabled{opacity:.5;cursor:default}
+button.pieno{background:var(--rosso);border-bottom-width:5px}
+button.nudo{border-color:transparent;text-decoration:underline;font-weight:400;padding:8px 6px}
+:focus-visible{outline:3px solid var(--tenue);outline-offset:2px}
+nav{display:flex;gap:8px;overflow-x:auto;padding:16px 2px;scrollbar-width:none}
+nav button{white-space:nowrap;flex:none}
+nav button[aria-current=true]{background:var(--inchiostro);color:var(--carta)}
+#elenco{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:18px;align-items:start}
+article{background:#fff;border:2px solid var(--vuoto);border-radius:20px;overflow:hidden}
+article.oro{border-color:var(--oro)}
+video{width:100%;aspect-ratio:4/5;object-fit:contain;background:#2b1109;display:block}
+.corpo{padding:14px 16px 16px}
+.bottoni{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.bottoni .largo{flex:1 1 100%}
+.nota{background:var(--avviso);border-radius:16px;padding:12px 16px;margin-top:14px}
+.settimana{display:inline-block;background:var(--oro);border-radius:12px;padding:2px 10px;font-size:15px;font-weight:700;margin-bottom:6px}
+input{font:inherit;color:inherit;width:100%;min-height:48px;padding:8px 14px;border:2px solid var(--inchiostro);border-radius:14px;background:#fff}
+label{display:block;margin-top:14px;font-weight:700}
+.entra{max-width:400px;margin:10vh auto 0}
+.entra button{width:100%;margin-top:20px}
+.barra{height:8px;border-radius:4px;background:var(--vuoto);overflow:hidden;width:160px;margin-top:4px}
+.barra div{height:100%;background:var(--rosso)}
+#messaggio{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--inchiostro);color:var(--carta);border-radius:16px;padding:12px 18px;max-width:calc(100vw - 32px);width:max-content}
+dialog{border:2px solid var(--inchiostro);border-radius:20px;background:var(--carta);color:inherit;padding:20px;width:min(440px,calc(100vw - 32px))}
+dialog::backdrop{background:#2b1109aa}
+</style>
+</head>
+<body>
+<main>
+  <form id="entra" class="entra" hidden>
+    <h1>Studio di Rufo</h1>
+    <p>Qui scegli i video da pubblicare.</p>
+    <label>Email<input id="email" type="email" autocomplete="username" required></label>
+    <label>Password<input id="password" type="password" autocomplete="current-password" required></label>
+    <button class="pieno">Entra</button>
+  </form>
+  <div id="studio" hidden>
+    <div class="cima">
+      <h1>Studio di Rufo</h1>
+      <div><span class="tenue" id="spazio"></span><div class="barra"><div id="pieno"></div></div></div>
+      <div><button id="aggiorna">Aggiorna</button> <button id="esci" class="nudo">Esci</button></div>
+    </div>
+    <div id="ritirati"></div>
+    <nav id="schede" aria-label="Video"></nav>
+    <div id="elenco"></div>
+  </div>
+</main>
+<dialog id="link"><form method="dialog">
+  <h2>È uscito?</h2>
+  <p>Incolla il link del video su TikTok o Instagram. Chi l'ha mandato lo trova aprendo l'app.</p>
+  <input id="indirizzo" type="url" inputmode="url" placeholder="https://" aria-label="Link del video">
+  <div class="bottoni"><button class="pieno" value="si">Segna pubblicato</button><button value="no" formnovalidate>Annulla</button></div>
+</form></dialog>
+<div id="messaggio" role="status" hidden></div>
+<script>
+'use strict';
+// Codificati solo perche' chi passa di qui non legga in anticipo le sfide.
+const TITOLI = JSON.parse(new TextDecoder().decode(Uint8Array.from(atob('WyJMYSBzY2F0b2xhIG1pc3Rlcmlvc2EiLCAiRGllY2kgbWludXRpIGRhIGNhY2NpYXRvcmUiLCAiQ2FjY2lhIGFsIGNyb2NjYW50aW5vIiwgIklsIGJhdHRpdG8gbGVudG8iLCAiSWwgdHVubmVsIGRpIGNhcnRvbmUiLCAiTGEgVFYgZGVpIGdhdHRpIiwgIklsIHN1b25vIG1hZ2ljbyIsICJMZSBib2xsZSIsICJJbCBwb3J0YXVvdmEiLCAiSWwgc2FjY2hldHRvIGNoZSBmcnVzY2lhIiwgIklsIHRlc3QgZGVsIGNvbnNlbnNvIiwgIkVyYmEgZ2F0dGEiLCAiTWFuZ2lhdG9pYSBjb24gdmlzdGEiLCAiSWwgcGVzbyIsICJTZWR1dG8iLCAiTGEgcGFsbGluYSBkaSBjYXJ0YSIsICJJbCBzdW8gY29tcGxlYW5ubyIsICJJbCByb3RvbG8gZGlzcGVuc2VyIiwgIklsIGNhc3RlbGxvIGEgZHVlIHN0YW56ZSIsICJJbCB0b3BvIHNvdHRvIGxhIGNvcGVydGEiLCAiTGEgbWFwcGEgZGVsbGUgY2FyZXp6ZSIsICJNYXRhdGFiaSIsICJMYSBzdGFuemEgcHJvaWJpdGEiLCAiU3JvdG9sYSBlIGd1c3RhIiwgIlphbXBhIGluIG1hbm8iLCAiUGluZyBwb25nIiwgIkxhIHRlbmRhIHNvdHRvIGxhIHNlZGlhIiwgIlRvY2NhIGlsIGRpdG8iLCAiVHJlIGJpY2NoaWVyaSIsICJQaW5nIHBvbmcgbmVsbGEgdmFzY2EiLCAiSWwgZGl0byBuYXNvIiwgIklsIGNhbHppbm8gcHJvZnVtYXRvIiwgIklsIHF1YWRyYXRvIG1hZ2ljbyIsICJMYSBtZW5zb2xhIiwgIkxhIGZlc3RhIiwgIkxhIHByZWRhIGxlbnRhIiwgIkxhIHRlZ2xpYSBkZWkgbXVmZmluIiwgIlVuYSBzb2xhIHVuZ2hpYSIsICJMYSBzY2F0b2xhIGNvbiBnbGkgb2JsXHUwMGYyIiwgIkFzcGV0dGEgbHVpIiwgIkxhIGx1Y2Ugc3VsIHBhdmltZW50byIsICJEYW1taSBsYSB6YW1wYSIsICJOb3RpemllIGRhIGZ1b3JpIiwgIkxhIGxlY2NhdGEgbGVudGEiLCAiTCdhdXRvc3RyYWRhIGluIGFsdG8iLCAiSWwgY2FsemlubyBzZXJwZW50ZSIsICJMYSBjdWNjaWEgbmVsIGNhc3NldHRvIiwgIlVubyBzZ3VhcmRvIGFpIGRlbnRpIiwgIkNvbGF6aW9uZSBpbiB2aWFnZ2lvIiwgIkRpZWNpIG1pbnV0aSBhIHRlcnJhIiwgIklsIGNhbHppbm8gZGEgbG90dGEiLCAiTCdpbnRlcnZpc3RhIiwgIklsIGxlZ25ldHRvIiwgIlRhcHBldG8gcm92ZXNjaWF0byIsICJCYXR0aSBjaW5xdWUiLCAiVHJvcHBvIHBpY2NvbGE/IiwgIklsIHJpc3RvcmFudGUgcGFub3JhbWljbyIsICJMYSBwcmVkYSBkaWV0cm8gbCdhbmdvbG8iLCAiTGVnZ2kgcGVyIGx1aSIsICJEZW50aWZyaWNpbywgYXNzYWdnaW8iLCAiSWwgcm90b2xvIGNoZSByb3RvbGEiLCAiTGEgcGlzY2luYSBkaSBjYXJ0YSIsICJMJ29zcGl0ZSBpbnZpc2liaWxlIiwgIkxhIHBpcmFtaWRlIGRpIHJvdG9saSIsICJMYSBzZWRpYSBzcG9zdGF0YSIsICJJbCByYWdubyBkaSBjYXJ0b25lIiwgIlZpZW5pIiwgIklsIHNldCBmb3RvZ3JhZmljbyIsICJMYSB2b2NlIGRvbGNlIiwgIklsIHNlbnRpZXJvIiwgIkxhIHRhbmEgYWwgYnVpbyIsICJJbCBjb250cm9sbG8gb3JlY2NoaWUiLCAiQ2FjY2lhIGluIHNhbGl0YSIsICJMZSB0dWUgc2NhcnBlIiwgIklsIHRpcmFncmFmZmkgdHJhc2xvY2EiLCAiTGEgYm90dGlnbGlhIGdpcmV2b2xlIiwgIklsIGNvbmRvbWluaW8iLCAiUmlwb3J0byIsICJDb25vc2NlIGlsIHN1byBub21lPyIsICJWaWVuaSwgbGl2ZWxsbyBwcm8iLCAiTGEgc2NhdG9sYSBkYSBwZXNjYXJlIiwgIklsIHRhcHBvIGRpIHN1Z2hlcm8iLCAiSWwgZ2lhcmRpbm8gaW4gdW4gdmFzbyIsICJWaXNpdGEgcGVyIGdpb2NvIiwgIkxhIGNhcGFubmEgZGkgY3VzY2luaSIsICJWZXJ0aWNhbGUgbyBvcml6em9udGFsZSIsICJJbCBmaWxtIGRlbGxhIHN1YSBnaW9ybmF0YSIsICJVY2NlbGxpbm8gaW4gdm9sbyIsICJTcGF6em9sYSBzaG93IiwgIkNhcnRhIGUgcHJlbWlvIiwgIkxhIHNjYXRvbGEgY2hlIGNhbWJpYSBwb3N0byIsICJQZXNjZSBmdW9yIGQnYWNxdWEiLCAiSWwgcHJpbW8gYXNzYWdnaW8iLCAiQ2VuYSBhIGRpZWNpIHRhcHBlIiwgIklsIHRyb25jbyIsICJHaXJvIiwgIkxhIGxldHRpZXJhIHBlcmZldHRhIiwgIkxhIHNwYXp6b2xhIGEgbXVybyIsICJMYSBmb2dsaWEgZGkgc3RvZmZhIiwgIklsIHRhbWJ1cm8iLCAiQnJvZGlubyBzcGVjaWFsZSIsICJJbCBwcmF0byBpbiBzYWxvdHRvIiwgIkhvY2tleSBkYSBjb3JyaWRvaW8iLCAiSWwgcmVnYWxvIGEgdW4gYWx0cm8gZ2F0dG8iLCAiU2xhbG9tIiwgIklsIGxhYmlyaW50byIsICJMYSBsZXR0aWVyYSBnaXVzdGEiLCAiTWFzc2FnZ2lvIGFsbGUgZ3VhbmNlIiwgIlJvdGF6aW9uZSBkZWkgZ2lvY2hpIiwgIklsIGdoaWFjY2lvbG8gcGVyIGdhdHRpIiwgIlN1bCB0YXBwZXRpbm8iLCAiRm9nbGllIGQnYXV0dW5ubyBwdWxpdGUiLCAiTGEgdGFuYSBuZWxsJ2FybWFkaW8iLCAiTGUgcGllZ2hlIGRlbCBwbGFpZCIsICJJbCBzYWx0byIsICJMYSBjb3BlcnRhIGNvbmRpdmlzYSIsICJJbCBjdWJldHRvIGRpIGdoaWFjY2lvIiwgIlVuYSBpbiBwaVx1MDBmOSIsICJJbCB0ZWF0cmlubyIsICJJbCBiYXJhdHRvbG8gc2RyYWlhdG8iLCAiQWxiZXJvIGEgcHJvdmEgZGkgZ2F0dG8iLCAiSW4gcGllZGkiLCAiVHJlIHN0b2ZmZSIsICJJbCByaXRvcm5vIiwgIlBlc2NhIG5lbGxhIGNpb3RvbGEiLCAiSWwgc2FsdXRvIGRlbCByaWVudHJvIiwgIklsIGNlcmNoaW8iLCAiT2dnaSBkZWNpZGUgbHVpIiwgIkxhIGNhc2V0dGEgY29uIGlsIG5vbWUiLCAiUGVzY2EgaW4gcGlzY2luYSIsICJDYWNjaWEgYWkgcGVyaWNvbGkiLCAiUGFzc2VnZ2lhdGEgc2Vuc29yaWFsZSIsICJPbWJyZSBjaW5lc2kiLCAiTGEgc2NhbGEgZGVpIHByZW1pIiwgIkxhIGNvcGVydGEgYSBncm90dGEiLCAiSWwgcml0dWFsZSBkZWxsYSBzZXJhIiwgIlRyYSBsZSBnYW1iZSIsICJQZXJjb3JzbyBhIG9zdGFjb2xpIiwgIkFnZ3VhdG8gZGFsIGRpdmFubyIsICJMYSBub3R0ZSBkZWwgY2luZW1hIiwgIkJhZmZpIGNvbW9kaSIsICJDb250cm9sbG8gcGlhbnRlIiwgIkNpbnF1ZSBzY2F0b2xlLCB1biBzZWdyZXRvIiwgIk11c2ljYSBwZXIgZ2F0dGkiLCAiTGEgY2ludHVyYSIsICJJbCB0cmFkdXR0b3JlIGRpIG1pYWdvbGlpIiwgIklsIHBvbnRlIHRyYSBkdWUgc2VkaWUiLCAiSWwgbWVyY2F0aW5vIiwgIkwnb3R0byIsICJMYSBwYWxsaW5hIGNoZSBzdW9uYSIsICJJbCBjZXN0b25lIGRlbCBidWNhdG8iLCAiQ2xhc3NpY2EgbyBqYXp6IiwgIklsIGZpZW5vIGRpIGNhcnRhIiwgIklsIGtpdCBkaSBlbWVyZ2VuemEiLCAiSWwgbGluZ3VhZ2dpbyBkZWxsYSBjb2RhIiwgIkxhIHBhbGxpbmEgc2lsZW56aW9zYSIsICJJbCByZSBwZXIgdW4gZ2lvcm5vIiwgIkxhIHNjYWxhIHNkcmFpYXRhIiwgIkxhIHRvcnJlIGRhIGFiYmF0dGVyZSIsICJMYSBkb3BwaWEgcHJlZGEiLCAiSWwgY2FsemlubyBhIHByZW1pIiwgIkVudHJhIG5lbGxhIHNjYXRvbGEiLCAiSWwgY2FudG8gZGVnbGkgdWNjZWxsaSIsICJMZSBvcmVjY2hpZSBwYXJsYW5vIiwgIkxhIGZpbmVzdHJhIHN1bCB0dW5uZWwiLCAiQ2FjY2lhIGFsIHRyYW1vbnRvIiwgIk1pY3JvY2hpcCBlIGNvbnRhdHRpIiwgIlNuYWNrIHZvbGFudGUiLCAiTGEgdG9ycmUgZGkgY29udHJvbGxvIiwgIkdpb2NhLCBtYW5naWEsIGRvcm1pIiwgIklsIGxldHRvIG5lbGxhIHZhbGlnaWEiLCAiSWwgZnJ1c2NpbyIsICJMYSB0b3J0YSIsICJJbCBtb3RvcmlubyIsICJJbCBwYWNjbyBkYWwgcGFzc2F0byIsICJJbCB0b3BvbGlubyIsICJFbnRyYSBuZWwgdHJhc3BvcnRpbm8iLCAiSWwgY2FsZW5kYXJpbyIsICJJbCBiYWxjb25lIHNpY3VybyIsICJMYSBjdWNjaWEgY29uIGxhIHR1YSBtYWdsaWEiLCAiSWwgY3VibyIsICJMYSBwaXVtYSBuZWwgdHVibyIsICJMYSBtYXBwYSBkZWxsZSBvcmVjY2hpZSIsICJOaWVudGUgdGVsZWZvbm8iLCAiTGEgdGFscGEiLCAiTWF0cmlvc2thIiwgIklsIGNvcnJpZG9pbyBzZWdyZXRvIiwgIkNvbm9zY2kgbGEgcGV0dG9yaW5hIiwgIkNpb3RvbGUgc3BsZW5kZW50aSIsICJDaGl1ZGkgZSBhcHJpIiwgIkxhIG1hbmlnbGlhIiwgIkwnaW1wcm9udGEiLCAiVW4gY29tcGxpbWVudG8iLCAiTCdhY3F1YSBsb250YW5hIiwgIlBpb2dnaWEgaW4gY2FzYSIsICJMYSB0YW5hIHN1bCBsZXR0byIsICJJbnNlZ3VpbWVudG8gY29uIG9zdGFjb2xpIiwgIlBldHRvcmluYSwgZmFzZSBkdWUiLCAiQmFyIGRlbGwnYWNxdWEiLCAiSWwgZGlhcmlvIGRpIHVuIGdpb3JubyIsICJJbCBncmFuIGZpbmFsZSIsICJMYSBzY2F0b2xhIHJpYWx6YXRhIiwgIklsIHJpdHJhdHRvIiwgIklsIHByb2Z1bW8gZGVsbGEgY2VuYSIsICJTZWd1aSBpbCBiYXN0b25jaW5vIiwgIklsIHJ1YmluZXR0byIsICJMYSBjYW5uZXR0YSBmYWkgZGEgdGUiLCAiSWwgZ2FyYWdlIiwgIlBldHRvcmluYSwgZmFzZSB0cmUiLCAiT3Jvc2NvcG8gZmVsaW5vIiwgIlZpYSBsYSBzdGFnbm9sYSIsICJJbCBwcmltbyBwaWFubyIsICJDZW5hIGluIHNhbGEgcHJpdmF0YSIsICJDb21lIHNhbHRhPyIsICJUcmUgb2RvcmkiLCAiTGEgdGVuZGEgaW5kaWFuYSIsICJQYWxsaW5hIGluIHNjYXRvbGEiLCAiU2FsdGEgc3VsbGEgc2VkaWEiLCAiUGljbmljIiwgIkwnZXNwbG9yYXRvcmUiLCAiTCdhbGJ1bSIsICJJbCBjaXJjdWl0byIsICJJbCBjdXNjaW5vIGRpIHZhbGVyaWFuYSIsICJMYSBidXN0YSBnaWdhbnRlIiwgIkwnaWdpZW5lIGRlaSBnaW9jaGkiLCAiUG9ydGF1b3ZhLCBsaXZlbGxvIGR1ZSIsICJJbCBmYW50YXNtYSIsICJJbCB0ZWxlZ2lvcm5hbGUiLCAiSWwgZ2lybyBkZWwgcGFsYXp6byIsICJBc3BldHRhIiwgIkxhIGxldHRlcmEiLCAiSWwgcG9udGUiLCAiSWwgbXVybyBhIGZlc3N1cmUiLCAiTGFuY2lvIGRlbCBjcm9jY2FudGlubyIsICJJbCBwaXVtaW5vIiwgIkxhIGN1Y2NpYSBmcmVzY2EiLCAiRGVzdHJhLCBzaW5pc3RyYSIsICJMYSBzY2F0b2xhIHRpcmFncmFmZmkiLCAiQ2FjY2lhIG5vdHR1cm5hIiwgIkxhIGZpbmVzdHJhIG51b3ZhIiwgIklsIGJpZ2xpZXR0byBkYSB2aXNpdGEiLCAiTGEgbWFubyBub24gXHUwMGU4IHVuYSBwcmVkYSIsICJMbyBzcGVjY2hpbyIsICJTdW9uYSBpbCBjYW1wYW5lbGxvIiwgIklsIGR1ZWxsbyBkaSBzb3ByYW5ub21pIiwgIkxhIHRvbWJvbGEiLCAiSWwgbmlkbyBkaSBhc2NpdWdhbWFuaSIsICJGaW5lc3RyZSBzaWN1cmUiLCAiVHJlIG1pbnV0aSwgdHJlIHZvbHRlIiwgIkxhIGZvdG8gZGkgY29wcGlhIiwgIklsIHNhZmFyaSIsICJQYXN0aSBwaWNjb2xpIiwgIkR1ZSBwb3J0ZSwgdW5hIHNjZWx0YSIsICJJbCByYWdubyBjaGUgc2NlbmRlIiwgIklsIGJ1aW8iLCAiRGVzdHJhIG8gc2luaXN0cmE/IiwgIkxhIHJ1b3RhIGRlbGxhIGZvcnR1bmEiLCAiTGEgcGlzdGEgbmVsbGEgdGVnbGlhIiwgIkxhIHZpc2l0YSBkZWxsJ2FtaWNvIiwgIlBlbG8gZCdpbnZlcm5vIiwgIkxhIGdhbGxlcmlhIHNvdHRvIGlsIHRhcHBldG8iLCAiTGEgbWFwcGEgZGVsIHRlcnJpdG9yaW8iLCAiUHJpbWEgZSBkb3BvIiwgIklsIGdvbWl0b2xvIGZpbnRvIiwgIkxvIHNjYW1iaW8gZGkgb2RvcmkiLCAiSWwgY3VjY2hpYWlvIGluIGZ1Z2EiLCAiTGEgc2NhdG9sYSBjb24gdGVuZGEiLCAiTGEgdHJlY2NpYSIsICJMYSBwYXNzZWdnaWF0YSBpbiBjYXNhIiwgIkxhIGNpcG9sbGEgZGkgY2FydGEiLCAiQSBxdWF0dHJvIHphbXBlIiwgIkdpXHUwMGY5IiwgIklsIHBvc3RvIHBlciBvZ251bm8iLCAiSWwgY2FsZG8gZSBpbCBmcmVzY28iLCAiR3VhcmRpZSBlIGxhZHJpIiwgIkwnYXN0cm9uYXZlIiwgIkxhIHZldHRhIiwgIlVuIG1pbnV0byBkaSBzaWxlbnppbyIsICJOYXNjb25kaW5vIiwgIklsIGdhdHRvIGluZmx1ZW5jZXIiLCAiSWwgZ2lhcmRpbm8gaW4gY2FzYSIsICJMYSBjdWNjaWEgYWwgY2FsZHVjY2lvIiwgIlVuZ2hpZSBlIHRpcmFncmFmZmkiLCAiTGEgbGF2YXRyaWNlIHB1bGl0YSIsICJJbCBicnVjbyIsICJJbCBjYXNzZXR0aW5vIiwgIlRyb3ZhIGlsIGJpY2NoaWVyZSIsICJMYXNjaWFsbyBkb3JtaXJlIiwgIk1vdmlvbGEiLCAiSWwgcmlmdWdpbyBhbnRpdGVtcG9yYWxlIiwgIklsIHBlcmNvcnNvIHByZW1pbyIsICJMYSB6b25hIHNvbGUiLCAiTGEgZmluZXN0cmEgZGVnbGkgb2RvcmkiLCAiSWwgc2FsdG8gbWlzdXJhdG8iLCAiRHVlIGdpcmkgZGkgcGV0dGluZSIsICJMYSBzY2F0b2xhIGdpcmV2b2xlIiwgIlRlbXBlcmF0dXJhIGdpdXN0YSIsICJJbCBwaXNvbGlubyBzaW5jcm9uaXp6YXRvIiwgIkxhIHNjYXRvbGEgZGVsbCdhcnRpc3RhIiwgIkR1ZSB0cnVjY2hpIGluIGZpbGEiLCAiQ2FjY2lhIGRhIHNkcmFpYXRvIiwgIkxhIHNlZGlhIHRyb25vIiwgIklsIGdpYXJkaW5vIHplbiIsICJJbCBtdXNlbyBkZWdsaSBvZG9yaSIsICJJbCB0cmFzcG9ydGlubyBhbWljbyIsICJHaVx1MDBmOSBkYWxsZSBzY2FsZSIsICJBc2NpdWdhbWFubyBhbWljbyIsICJMYSBtYW5vIGZlcm1hIiwgIkxhIGNhcnRhIHZlbGluYSIsICJMbyBjaGVmIiwgIkwnaWdsb28gZGkgY2FydG9uZSIsICJJbCB0cnVjY28gc29sbyBjb2wgZ2VzdG8iLCAiTG8gc2NhZmZhbGUgYSBnaW9ybm8iLCAiTGEgY29wZXJ0YSBjaGUgc2Nyb2NjaGlhIiwgIlNhYmJpZSBtb2JpbGkiLCAiT2xpbXBpYWRpLCBnaW9ybm8gdW5vIiwgIk9saW1waWFkaSwgZ2lvcm5vIGR1ZSIsICJPbGltcGlhZGksIGdpb3JubyB0cmUiLCAiTGEgY2Fuem9uZSIsICJJbCBjb3BlcmNoaW8iLCAiSWwgdmlhZ2dpbyBmaW50byIsICJMYSBzY2FsYSBkaSBzY2F0b2xlIiwgIkxhIGZhcmZhbGxhIiwgIkwnYWNxdWFyaW8gZmludG8iLCAiSWwgc3VvIHJlY29yZCIsICJJbCB2ZXRybyBhcHBhbm5hdG8iLCAiTG8gc3BldHRhY29sbyIsICJJbCBncmlsbG8iLCAiTGEgY29zYSBjaGUgdGkgZmEgcmlkZXJlIiwgIklsIHBvc3RvIGRpIHZlZGV0dGEiLCAiTCdpbnZlbnRvcmUiLCAiTGEgZm90byBkZWxsYSBzYWx1dGUiLCAiQ2FjY2lhIHNpbGVuemlvc2EiLCAiTGEgcGlzdGEgZGVpIHJvdG9saSIsICJMYSBjYWNjaWEgYWxsYSBzY2F0b2xhIiwgIkxhIGJvbGxhIGQnYXJpYSIsICJEb3ZlIGFtYSBzdGFyZSIsICJDaW5lbWEgcGVyIGdhdHRpIiwgIkFzc2FnZ2lvIG51b3ZvIiwgIlF1YW50byByaWNvcmRhPyIsICJMYSBzY2F0b2xhIGEgc3RyYXRpIiwgIlppZyB6YWciLCAiRmlsaSBpbiBvcmRpbmUiLCAiQ2FybmUgbyBwZXNjZT8iLCAiSWwgcml0b3JubyBkZWxsJ2VzcGxvcmF0b3JlIiwgIklsIGN1c2Npbm8gZGVnbGkgb2RvcmkiLCAiTGEgcmVnb2xhIGRlbCB0cmUiLCAiTGEgcHJlZGEgbWltZXRpY2EiLCAiSWwgcGFjY28gcmVnYWxvIiwgIk1vcmJpZG8gbyBjcm9jY2FudGUiLCAiSWwgY2FtcGlvbmF0byIsICJJbCB0cnVjY28gaW52ZW50YXRvIiwgIkxhIHNjaGVkYSBkZWwgZ2F0dG8gc2l0dGVyIiwgIklsIHB1bnRvIHBpXHUwMGY5IGFsdG8iLCAiTGEgc3RhbnphIHNpbGVuemlvc2EiLCAiR3JhemllIiwgIklsIHRyYXNsb2NvIiwgIlVuIHBlenpldHRvIGRpIHBvbGxvIiwgIkxhIHJpdmluY2l0YSIsICJMYSBncmFuZGUgY2FjY2lhIiwgIlVuYSBzZmlkYSBwZXIgdGUiLCAiSWwgYmlzIiwgIklsIGdpb3JubyBkZWwgc1x1MDBlYyIsICJJbCByaW5ncmF6aWFtZW50byIsICJMYSBncmFuZGUgY2xhc3NpZmljYSJd'), c => c.charCodeAt(0))));
+const U = 'https://mgjivmnijhwqzfyadfde.supabase.co';
+const K = 'sb_publishable_Wp8KnIZx9QIPLa36CkCSJA_OeVUWM3c'; // chiave pubblica
+const LINGUE = {it:'italiano',en:'inglese',pt:'portoghese',de:'tedesco',es:'spagnolo',zh:'cinese',ar:'arabo'};
+const SCHEDE = [['arrivato','Da vedere'],['scelto','Scelti'],['pubblicato','Pubblicati'],['scartato','Scartati']];
+const VUOTE = {arrivato:'Nessun video nuovo.',scelto:'Qui trovi i video che scegli.',pubblicato:'Ancora nessun video pubblicato.',scartato:'Nessun video scartato.'};
+const $ = id => document.getElementById(id);
+const crea = (tipo, testo, classe) => { const e = document.createElement(tipo); if (testo) e.textContent = testo; if (classe) e.className = classe; return e; };
+const deposito = { leggi() { try { return JSON.parse(localStorage.getItem('rufo.studio')); } catch { return null; } },
+  salva(s) { try { s ? localStorage.setItem('rufo.studio', JSON.stringify(s)) : localStorage.removeItem('rufo.studio'); } catch {} } };
+let sessione = deposito.leggi(), dati = null, scheda = 'arrivato', firme = {};
+
+let orologio;
+function di(testo) { $('messaggio').textContent = testo; $('messaggio').hidden = false; clearTimeout(orologio); orologio = setTimeout(() => $('messaggio').hidden = true, 5000); }
+
+async function accesso(tipo, corpo) {
+  const r = await fetch(`${U}/auth/v1/token?grant_type=${tipo}`, { method:'POST', headers:{ apikey:K, 'Content-Type':'application/json' }, body:JSON.stringify(corpo) });
+  if (!r.ok) throw Object.assign(new Error('accesso'), { stato:r.status });
+  const s = await r.json();
+  sessione = { accesso:s.access_token, rinnovo:s.refresh_token, scade:Date.now() + (s.expires_in - 60) * 1000 };
+  deposito.salva(sessione);
+}
+let rinnovo = null;
+async function pronta() {
+  if (Date.now() < sessione.scade) return;
+  rinnovo ??= accesso('refresh_token', { refresh_token:sessione.rinnovo }).finally(() => rinnovo = null);
+  try { await rinnovo; } catch (e) { if (e.stato >= 400 && e.stato < 500) esci(); throw e; }
+}
+function esci() { sessione = null; dati = null; firme = {}; deposito.salva(null); mostra(); }
+
+async function chiedi(percorso, corpo) {
+  await pronta();
+  const r = await fetch(U + percorso, { method:'POST', headers:{ apikey:K, Authorization:'Bearer ' + sessione.accesso, 'Content-Type':'application/json' }, body:JSON.stringify(corpo) });
+  const j = await r.json().catch(() => null);
+  if (r.status === 401) { esci(); throw new Error('scaduta'); }
+  if (!r.ok) throw new Error(j?.message ?? r.status);
+  return j;
+}
+const funzione = (nome, corpo = {}) => chiedi('/rest/v1/rpc/' + nome, corpo);
+
+async function carica() {
+  dati = await funzione('studio_elenco');
+  const nuovi = dati.video.filter(v => v.percorso && !(firme[v.id]?.scade > Date.now())).map(v => v.percorso);
+  if (nuovi.length) {
+    const f = await chiedi('/storage/v1/object/sign/video', { expiresIn:7200, paths:nuovi });
+    for (const x of f) { const v = dati.video.find(v => v.percorso === x.path); if (v && x.signedURL) firme[v.id] = { url:`${U}/storage/v1${x.signedURL}`, scade:Date.now() + 6600e3 }; }
+  }
+}
+async function fai(che, bottone, fatto) {
+  if (bottone) bottone.disabled = true;
+  try { const r = await che(); if (r === false) throw new Error('Il video non c\'è più: forse è stato ritirato.'); await carica(); if (fatto) di(fatto); }
+  catch (e) { if (sessione) di(e.message === 'non_autorizzato' ? 'Questo account non è abilitato allo studio.' : /fetch|load|network/i.test(e.message) ? 'Connessione assente. Riprova.' : e.message); }
+  if (bottone) bottone.disabled = false;
+  mostra();
+}
+
+const lunedi = piu => { const d = new Date(); d.setDate(d.getDate() - (d.getDay() + 6) % 7 + piu * 7); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+const data = t => new Date(t).toLocaleDateString('it-IT', { day:'numeric', month:'long' });
+const titolo = v => `Sfida ${v.giorno}: ${TITOLI[v.giorno - 1]}`;
+const nomeFile = v => `rufo-sfida-${v.giorno}-${v.id.slice(0, 4)}.mp4`;
+const didascalia = v => [v.nome_gatto ? `${v.nome_gatto} e la sfida ${v.giorno}: ${TITOLI[v.giorno - 1]}` : `Sfida ${v.giorno}: ${TITOLI[v.giorno - 1]}`, v.tiktok && `Video di ${v.tiktok}`].filter(Boolean).join('\n');
+const puoCondividere = () => { try { return matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files:[new File([''], 'v.mp4', { type:'video/mp4' })] }); } catch { return false; } };
+
+function bottone(testo, premi, classe) { const b = crea('button', testo, classe); b.type = 'button'; b.onclick = () => premi(b); return b; }
+
+async function scarica(v) { const r = await fetch(firme[v.id].url); if (!r.ok) throw new Error('Non riesco a scaricare il video. Tocca Aggiorna.'); return r.blob(); }
+
+// Sul telefono: prima si prepara il file, poi un secondo tocco apre TikTok, Instagram o le foto.
+function bottoneFile(v) {
+  if (puoCondividere()) return bottone('Prepara per i social', async b => {
+    b.disabled = true; b.textContent = 'Preparo il video…';
+    try {
+      const file = new File([await scarica(v)], nomeFile(v), { type:'video/mp4' });
+      b.textContent = 'Apri in TikTok, Instagram…';
+      b.onclick = () => navigator.share({ files:[file] }).catch(e => { if (e.name !== 'AbortError') di('Non riesco ad aprire il foglio di condivisione.'); });
+    } catch (e) { b.textContent = 'Prepara per i social'; di(e.message); }
+    b.disabled = false;
+  }, 'largo');
+  return bottone('Scarica', async b => {
+    b.disabled = true; b.textContent = 'Scarico…';
+    try { const a = crea('a'); a.href = URL.createObjectURL(await scarica(v)); a.download = nomeFile(v); a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 60e3); } catch (e) { di(e.message); }
+    b.disabled = false; b.textContent = 'Scarica';
+  });
+}
+
+const segna = (v, stato, fatto, link) => b => fai(() => funzione('studio_segna', { p_id:v.id, p_stato:stato, p_link:link ?? null }), b, fatto);
+
+function chiediLink(v) {
+  const d = $('link'); $('indirizzo').value = v.link ?? ''; d.returnValue = '';
+  d.onclose = () => {
+    if (d.returnValue !== 'si') return;
+    const l = $('indirizzo').value.trim();
+    if (!/^https:\/\/([a-z0-9-]+\.)*(tiktok\.com|instagram\.com)\/\S+$/i.test(l)) { di('Serve un link di TikTok o Instagram che inizia con https://'); return; }
+    segna(v, 'pubblicato', 'Fatto. Chi l\'ha mandato lo saprà aprendo l\'app.', l)(null);
+  };
+  d.showModal();
+}
+
+function scheda1(v) {
+  const a = crea('article'); if (v.gatto_della_settimana) a.className = 'oro';
+  if (v.percorso && firme[v.id]) { const f = crea('video'); f.src = firme[v.id].url + '#t=0.1'; f.controls = true; f.playsInline = true; f.preload = 'metadata'; a.append(f); }
+  const c = crea('div', '', 'corpo');
+  const attuale = lunedi(0), prossima = lunedi(1);
+  if (v.gatto_della_settimana) c.append(crea('span', v.gatto_della_settimana === attuale ? 'Gatto di questa settimana' : v.gatto_della_settimana === prossima ? 'Gatto della prossima settimana' : `Gatto della settimana del ${data(v.gatto_della_settimana)}`, 'settimana'));
+  c.append(crea('h2', titolo(v)));
+  const chi = [v.nome_gatto, v.tiktok].filter(Boolean).join(', '); if (chi) c.append(crea('p', chi));
+  c.append(crea('p', `Arrivato il ${data(v.arrivato_il)}, app in ${LINGUE[v.lingua]}. ${v.percorso ? `Si elimina il ${data(v.elimina_dopo)}.` : 'Il file non è più nell\'archivio.'}`, 'tenue'));
+  const b = crea('div', '', 'bottoni');
+  if (v.stato === 'arrivato') b.append(bottone('Scegli', segna(v, 'scelto', 'Messo tra gli scelti.'), 'pieno'), bottone('Scarta', segna(v, 'scartato', 'Scartato. Il file si elimina tra 7 giorni.')));
+  if (v.stato === 'scelto') { b.append(bottone('È uscito', () => chiediLink(v), 'pieno')); if (v.percorso) b.append(bottoneFile(v)); }
+  if (v.stato === 'pubblicato') { const l = crea('a', 'Guardalo', 'b'); l.href = v.link; l.target = '_blank'; l.rel = 'noopener noreferrer'; b.append(l, bottone('Correggi link', () => chiediLink(v))); }
+  if (v.stato === 'scelto') b.append(bottone('Copia didascalia', () => navigator.clipboard.writeText(didascalia(v)).then(() => di('Didascalia copiata.'), () => di('Non riesco a copiare.'))));
+  if (v.stato === 'scelto' || v.stato === 'pubblicato') {
+    if (v.gatto_della_settimana) b.append(bottone('Togli gatto della settimana', x => fai(() => funzione('studio_settimana', { p_id:v.id }), x)));
+    else b.append(bottone('Gatto di questa settimana', x => fai(() => funzione('studio_settimana', { p_id:v.id, p_lunedi:attuale }), x, 'È il gatto di questa settimana.')));
+  }
+  if (v.stato === 'scelto') b.append(bottone('Rimetti tra quelli da vedere', segna(v, 'arrivato'), 'nudo'));
+  if (v.stato === 'scartato') b.append(bottone('Ripesca', segna(v, 'arrivato', 'È di nuovo tra quelli da vedere.')));
+  if (v.stato === 'pubblicato') b.append(bottone('Non è pubblicato', segna(v, 'scelto', 'Rimesso tra gli scelti.'), 'nudo'));
+  c.append(b); a.append(c); return a;
+}
+
+function mostra() {
+  $('entra').hidden = !!sessione; $('studio').hidden = !sessione;
+  if (!sessione || !dati) { $('elenco').replaceChildren(); $('ritirati').replaceChildren(); $('schede').replaceChildren(); return; }
+  const mb = n => Math.round(n / 1048576);
+  $('spazio').textContent = `Archivio: ${mb(dati.occupato)} MB su ${mb(dati.massimo)}`;
+  $('pieno').style.width = Math.min(100, dati.occupato / dati.massimo * 100) + '%';
+  $('ritirati').replaceChildren(...dati.video.filter(v => v.stato === 'ritirato').map(v => {
+    const n = crea('div', '', 'nota'), l = crea('a', 'Apri il video', 'b'), b = crea('div', '', 'bottoni');
+    l.href = v.link; l.target = '_blank'; l.rel = 'noopener noreferrer';
+    n.append(crea('h2', 'Video ritirato: va tolto dai social'), crea('p', `${titolo(v)}. Chi l'ha mandato ha cambiato idea.`));
+    b.append(l, bottone('L\'ho tolto', x => fai(() => funzione('studio_tolto', { p_id:v.id }), x, 'Fatto.'))); n.append(b); return n; }));
+  $('schede').replaceChildren(...SCHEDE.map(([s, nome]) => { const q = dati.video.filter(v => v.stato === s).length; const b = bottone(q ? `${nome} (${q})` : nome, () => { scheda = s; mostra(); }); b.setAttribute('aria-current', s === scheda); return b; }));
+  const questi = dati.video.filter(v => v.stato === scheda);
+  $('elenco').replaceChildren(...(questi.length ? questi.map(scheda1) : [crea('p', VUOTE[scheda])]));
+}
+
+$('entra').onsubmit = async e => {
+  e.preventDefault(); const b = $('entra').querySelector('button'); b.disabled = true;
+  try { await accesso('password', { email:$('email').value.trim(), password:$('password').value }); $('password').value = ''; await fai(async () => true); }
+  catch (x) { di(x.stato >= 400 && x.stato < 429 ? 'Email o password sbagliate.' : 'Non riesco a collegarmi. Riprova tra poco.'); }
+  b.disabled = false; mostra();
+};
+$('aggiorna').onclick = e => { firme = {}; fai(async () => true, e.target, 'Aggiornato.'); };
+$('esci').onclick = () => { const chiave = sessione.accesso; esci(); fetch(`${U}/auth/v1/logout?scope=local`, { method:'POST', headers:{ apikey:K, Authorization:'Bearer ' + chiave } }).catch(() => {}); };
+mostra(); if (sessione) fai(async () => true);
+</script>
+</body>
+</html>
