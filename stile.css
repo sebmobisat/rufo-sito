@@ -80,3 +80,6 @@ footer :focus-visible{outline-color:var(--giallo)}
 .rufo{width:min(78%,320px);margin:12px auto 0}
 .come,.video>div,.aiuto>div{grid-template-columns:1fr}
 }
+.video .canali{display:flex;flex-wrap:wrap;gap:12px;margin-top:22px}
+.canali a{border:2.5px solid;border-radius:99px;padding:8px 20px;font-weight:700;text-decoration:none;background:var(--carta)}
+.canali a:hover{background:var(--giallo)}
